@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Abdulrahman Ali | Embedded Systems Developer</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpolygon points='22,3 38,12 38,32 22,41 6,32 6,12' fill='%230f2537' stroke='%2360a5fa' stroke-width='3'/%3E%3Cpath d='M15 29L22 13L29 29' stroke='%23ffffff' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
+    <meta property="og:title" content="Abdulrahman Ali | Embedded Systems Developer" />
+    <meta property="og:description" content="3rd-Year Comm. & Electronics @ HTI. AVR Firmware, Layered Architecture, PCB Design & Cybersecurity." />
+    <meta property="og:image" content="images/banner.jpg" />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Sacramento&display=swap" rel="stylesheet" />
+    <style>
+        /* ================= Theme Variables ================= */
+        :root {
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --grid-line: rgba(15, 37, 55, 0.035);
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --border-color: #cbd5e1;
+            --accent: #1d4ed8;
+            --accent-soft: rgba(29, 78, 216, 0.08);
+            --btn-bg: #0f2537;
+            --btn-text: #ffffff;
+            --nav-bg: #0f2537;
+            --nav-text: #f8fafc;
+            --nav-muted: #cbd5e1;
+            --shadow: 0 8px 24px rgba(15, 37, 55, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg-main: #090f1d;
+            --bg-card: #10192e;
+            --bg-subtle: #172440;
+            --grid-line: rgba(148, 163, 184, 0.045);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: #203152;
+            --accent: #38bdf8;
+            --accent-soft: rgba(56, 189, 248, 0.12);
+            --btn-bg: #f8fafc;
+            --btn-text: #090f1d;
+            --nav-bg: #070c17;
+            --nav-text: #f8fafc;
+            --nav-muted: #cbd5e1;
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        /* ================= Reset & Typography ================= */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html {
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+        body {
+            font-family: 'Outfit', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-main);
+            background-image:
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 38px 38px;
+            color: var(--text-primary);
+            line-height: 1.62;
+            transition: background-color 0.25s ease, color 0.25s ease;
+            overflow-x: hidden;
+        }
+        a { text-decoration: none; color: inherit; }
+        img { max-width: 100%; display: block; }
+        h1, h2, h3, .display-font { font-family: 'Syne', sans-serif; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+        .mono, code { font-family: 'JetBrains Mono', monospace; }
+        .container { width: 90%; max-width: 1140px; margin: 0 auto; }
+
+        /* ================= 1. Intro Screen ================= */
+        #intro-screen {
+            position: fixed; inset: 0;
+            background: linear-gradient(135deg, #0a192f 0%, #162d4c 100%);
+            z-index: 99999; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            transition: opacity 0.75s ease, visibility 0.75s ease;
+        }
+        #intro-screen.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+        .hello-svg { width: 320px; max-width: 85vw; height: auto; overflow: visible; }
+        .hello-text {
+            font-family: 'Sacramento', cursive; font-size: 138px; fill: transparent;
+            stroke: #ffffff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+            stroke-dasharray: 850; stroke-dashoffset: 850;
+            animation: drawHello 1.9s cubic-bezier(0.45, 0, 0.25, 1) forwards, fillHello 0.5s ease 1.5s forwards;
+        }
+        .intro-sub {
+            color: #cbd5e1; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+            letter-spacing: 2.5px; text-transform: uppercase; margin-top: 8px;
+            opacity: 0; transform: translateY(8px); animation: fadeUpSub 0.6s ease 1.3s forwards;
+        }
+        @keyframes drawHello { to { stroke-dashoffset: 0; } }
+        @keyframes fillHello { to { fill: #ffffff; } }
+        @keyframes fadeUpSub { to { opacity: 1; transform: translateY(0); } }
+
+        /* ================= 2. Navbar + Mobile Menu ================= */
+        header {
+            position: sticky; top: 0; z-index: 1000;
+            background: var(--nav-bg);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 16px rgba(10, 25, 47, 0.16);
+        }
+        .scroll-progress {
+            position: absolute; bottom: 0; left: 0; height: 2.5px; width: 0%;
+            background: #60a5fa; transition: width 0.08s linear;
+        }
+        .navbar { display: flex; justify-content: space-between; align-items: center; height: 76px; gap: 16px; }
+        .brand { display: flex; align-items: center; gap: 12px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.18rem; color: var(--nav-text); }
+        .chip-logo { width: 40px; height: 40px; flex-shrink: 0; }
+        .nav-links { display: flex; align-items: center; gap: 24px; }
+        .nav-links a { font-size: 0.94rem; font-weight: 600; color: var(--nav-muted); transition: color 0.2s ease; }
+        .nav-links a:hover { color: #60a5fa; }
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
+        .icon-btn {
+            width: 40px; height: 40px; border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08); color: #ffffff;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 1.15rem; transition: background 0.2s ease, border-color 0.2s ease;
+        }
+        .icon-btn:hover { border-color: #60a5fa; background: rgba(96, 165, 250, 0.18); }
+        .menu-btn { display: none; }
+
+        /* Mobile Drawer */
+        .mobile-menu {
+            display: none; flex-direction: column;
+            background: var(--nav-bg); padding: 14px 5%;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .mobile-menu.open { display: flex; }
+        .mobile-menu a {
+            color: var(--nav-muted); font-weight: 600; font-size: 1rem;
+            padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .mobile-menu a:last-child { border-bottom: none; }
+        .mobile-menu a:hover { color: #60a5fa; }
+
+        /* ================= 3. Hero + Live PWM ================= */
+        .hero { padding: 84px 0 92px 0; border-bottom: 1px solid var(--border-color); }
+        .hero-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 48px; align-items: center; }
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 7px 14px; border-radius: 8px;
+            border: 1px solid var(--border-color); background: var(--bg-card);
+            font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 600;
+            color: var(--text-secondary); margin-bottom: 22px;
+        }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        .hero h1 { font-size: clamp(2.45rem, 4.6vw, 3.5rem); line-height: 1.1; color: var(--text-primary); margin-bottom: 20px; }
+        .hero h1 span {
+            background: linear-gradient(135deg, var(--accent) 30%, #60a5fa 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero-desc { font-size: 1.05rem; color: var(--text-secondary); max-width: 560px; margin-bottom: 24px; line-height: 1.75; }
+
+        .pwm-bar {
+            display: inline-flex; align-items: center; flex-wrap: wrap; gap: 14px;
+            padding: 10px 16px; margin-bottom: 30px; border-radius: 10px;
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            box-shadow: var(--shadow); cursor: pointer; user-select: none;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+        .pwm-bar:hover { border-color: var(--accent); transform: translateY(-1px); }
+        .pwm-wave-box { width: 84px; height: 24px; overflow: hidden; border-right: 1px solid var(--border-color); padding-right: 12px; }
+        .pwm-svg { width: 168px; height: 24px; stroke: var(--accent); stroke-width: 2.2; fill: none; animation: pwmScroll 1.6s linear infinite; }
+        @keyframes pwmScroll { from { transform: translateX(0); } to { transform: translateX(-84px); } }
+        .pwm-telemetry { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--text-muted); }
+        .pwm-telemetry strong { color: var(--text-primary); font-weight: 600; }
+        .pwm-sep { color: var(--border-color); }
+
+        .btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+        .btn-pill {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 24px; border-radius: 8px; font-size: 0.94rem; font-weight: 600;
+            transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+            cursor: pointer; border: 1px solid transparent;
+        }
+        .btn-solid { background: var(--btn-bg); color: var(--btn-text); }
+        .btn-solid:hover { background: var(--accent); color: #ffffff; transform: translateY(-2px); }
+        .btn-ghost { background: var(--bg-card); color: var(--text-primary); border-color: var(--border-color); }
+        .btn-ghost:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+        .hero-visual { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 10px; box-shadow: var(--shadow); }
+        .hero-visual img { width: 100%; border-radius: 8px; }
+
+        /* ================= 4. Sections ================= */
+        section.section-block { padding: 80px 0; border-bottom: 1px solid var(--border-color); }
+        .section-head { border-left: 4px solid var(--accent); padding-left: 18px; margin-bottom: 40px; }
+        .section-kicker { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.4px; color: var(--accent); margin-bottom: 6px; display: block; }
+        .section-title { font-size: clamp(1.9rem, 3.4vw, 2.45rem); color: var(--text-primary); margin-bottom: 8px; }
+        .section-sub { color: var(--text-secondary); font-size: 1rem; max-width: 640px; }
+
+        .about-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 44px; align-items: start; }
+        .about-text { color: var(--text-secondary); margin-bottom: 16px; font-size: 1rem; line-height: 1.75; }
+        .meta-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 8px 20px; box-shadow: var(--shadow); }
+        .meta-table { width: 100%; border-collapse: collapse; }
+        .meta-table tr { border-bottom: 1px solid var(--border-color); }
+        .meta-table tr:last-child { border-bottom: none; }
+        .meta-table td { padding: 13px 4px; font-size: 0.92rem; }
+        .meta-table td:first-child { color: var(--text-muted); width: 38%; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+        .meta-table td:last-child { color: var(--text-primary); font-weight: 600; }
+
+        .skills-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
+        .skill-group { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; box-shadow: var(--shadow); }
+        .skill-group h3 { font-size: 1.08rem; font-weight: 700; color: var(--text-primary); margin-bottom: 14px; }
+        .pill-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .pill { padding: 6px 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-subtle); color: var(--text-primary); font-size: 0.84rem; font-weight: 600; transition: transform 0.2s ease, border-color 0.2s ease; }
+        .pill.accent { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .pill:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+        .project-row { display: grid; grid-template-columns: 1fr 1.05fr; gap: 40px; align-items: center; padding: 34px; margin-bottom: 28px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: var(--shadow); }
+        .proj-tag { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 5px; margin-bottom: 12px; }
+        .proj-title { font-size: 1.75rem; font-weight: 700; line-height: 1.2; color: var(--text-primary); margin-bottom: 8px; }
+        .proj-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 14px; }
+        .proj-desc { color: var(--text-secondary); font-size: 0.96rem; margin-bottom: 14px; }
+        .proj-bullets { margin: 0 0 20px 18px; color: var(--text-secondary); font-size: 0.93rem; }
+        .proj-bullets li { margin-bottom: 6px; }
+
+        .carousel { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px; }
+        .carousel-img { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: #ffffff; border-radius: 6px; cursor: zoom-in; }
+        .carousel-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 0 4px; }
+        .carousel-caption { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-muted); }
+        .carousel-btns { display: flex; align-items: center; gap: 8px; }
+        .car-btn { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); cursor: pointer; font-weight: 700; transition: border-color 0.2s ease, color 0.2s ease; }
+        .car-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .car-counter { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-secondary); padding: 3px 8px; border-radius: 6px; background: var(--bg-card); border: 1px solid var(--border-color); }
+
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+        .card-img { width: 100%; height: 195px; object-fit: cover; border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border-color); cursor: zoom-in; }
+        .cert-img { width: 100%; height: 230px; object-fit: contain; background: #ffffff; border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border-color); transition: transform 0.25s ease; }
+        .cert-img:hover { transform: scale(1.015); }
+        .card-top { display: flex; justify-content: space-between; margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; font-weight: 600; color: var(--accent); }
+        .card h3 { font-size: 1.28rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+        .card p { color: var(--text-secondary); font-size: 0.94rem; margin-bottom: 16px; flex: 1; }
+
+        .timeline { position: relative; padding-left: 28px; border-left: 2px solid var(--border-color); display: flex; flex-direction: column; gap: 26px; }
+        .timeline-item { position: relative; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; box-shadow: var(--shadow); }
+        .timeline-item::before { content: ''; position: absolute; left: -35px; top: 28px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg-main); }
+        .timeline-date { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 600; color: var(--accent); margin-bottom: 6px; display: block; }
+        .timeline-item h3 { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+        .timeline-item p { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 14px; }
+
+        .contact-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 36px; box-shadow: var(--shadow); }
+        .contact-email { font-family: 'Syne', sans-serif; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 700; color: var(--text-primary); display: inline-block; margin: 8px 0 24px 0; transition: color 0.2s ease; }
+        .contact-email:hover { color: var(--accent); }
+        footer { background: var(--nav-bg); color: #94a3b8; padding: 28px 0; text-align: center; font-size: 0.88rem; }
+
+        /* ================= 5. Lightbox Zoom Modal ================= */
+        .lightbox {
+            position: fixed; inset: 0; z-index: 100000;
+            background: rgba(7, 12, 23, 0.92);
+            display: none; align-items: center; justify-content: center;
+            padding: 24px; cursor: zoom-out;
+        }
+        .lightbox.open { display: flex; }
+        .lightbox img { max-width: 94vw; max-height: 90vh; border-radius: 8px; background: #ffffff; padding: 6px; }
+        .lightbox-close {
+            position: absolute; top: 20px; right: 24px;
+            background: rgba(255,255,255,0.12); color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.25); border-radius: 8px;
+            width: 40px; height: 40px; font-size: 1.4rem; cursor: pointer;
+        }
+
+        /* ================= Responsive ================= */
+        @media (max-width: 900px) {
+            .hero-grid, .about-grid, .project-row { grid-template-columns: 1fr; gap: 28px; }
+            .project-row { padding: 22px; }
+            .nav-links { display: none; }
+            .menu-btn { display: flex; }
+            .hero { padding: 54px 0 64px 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen">
+        <svg class="hello-svg" viewBox="0 0 400 160" aria-label="hello">
+            <text x="50%" y="115" text-anchor="middle" class="hello-text">hello</text>
+        </svg>
+        <div class="intro-sub">Abdulrahman Ali &bull; Embedded Systems</div>
+    </div>
+
+    <header>
+        <div class="container navbar">
+            <a href="index.html" class="brand">
+                <svg class="chip-logo" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="hexGrad" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#60a5fa"/>
+                            <stop offset="100%" stop-color="#1d4ed8"/>
+                        </linearGradient>
+                    </defs>
+                    <polygon points="22,3 38,12 38,32 22,41 6,32 6,12" stroke="url(#hexGrad)" stroke-width="2.5" fill="rgba(96, 165, 250, 0.12)"/>
+                    <path d="M15 29L22 13L29 29" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M18 24H26" stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round"/>
+                    <circle cx="22" cy="13" r="2.2" fill="#60a5fa"/>
+                </svg>
+                <span>Abdulrahman Ali</span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="#about">About</a>
+                <a href="#skills">Skills</a>
+                <a href="#projects">Projects</a>
+                <a href="#hardware">Hardware</a>
+                <a href="#journey">Journey</a>
+                <a href="#certifications">Certificates</a>
+                <a href="#contact">Contact</a>
+            </nav>
+
+            <div class="nav-actions">
+                <button class="icon-btn" id="themeToggle" aria-label="Toggle Dark/Light Mode" title="Switch Theme">
+                    <span id="themeIcon">&#9790;</span>
+                </button>
+                <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open Menu">&#9776;</button>
+            </div>
+        </div>
+        <div class="mobile-menu" id="mobileMenu">
+            <a href="#about">About</a>
+            <a href="#skills">Skills</a>
+            <a href="#projects">Projects</a>
+            <a href="#hardware">Hardware</a>
+            <a href="#journey">Journey</a>
+            <a href="#certifications">Certificates</a>
+            <a href="#contact">Contact</a>
+        </div>
+        <div class="scroll-progress" id="scrollProgress"></div>
+    </header>
+
+    <section class="hero">
+        <div class="container hero-grid">
+            <div>
+                <div class="status-pill">
+                    <span class="status-dot"></span>
+                    <span>3rd-Year Comm. &amp; Electronics @ HTI</span>
+                </div>
+                <h1>Engineering Reliable <span>Embedded Systems</span> &amp; Hardware.</h1>
+                <p class="hero-desc">
+                    Hi, I'm <strong>Abdulrahman Ali</strong>. I build AVR firmware using Layered Architecture and MISRA C, design digital logic &amp; PCB circuits, and actively study <strong>Cybersecurity</strong>.
+                </p>
+
+                <div class="pwm-bar" id="pwmBar" title="Click to adjust PWM Duty Cycle">
+                    <div class="pwm-wave-box" aria-hidden="true">
+                        <svg class="pwm-svg" viewBox="0 0 168 24">
+                            <path id="pwmPath" d="M0 19 H10 V5 H31 V19 H52 V5 H73 V19 H84 H94 V5 H115 V19 H136 V5 H157 V19 H168" />
+                        </svg>
+                    </div>
+                    <div class="pwm-telemetry">
+                        <span>CLK: <strong>16MHz</strong></span>
+                        <span class="pwm-sep">&bull;</span>
+                        <span>PWM: <strong id="pwmDuty">50%</strong></span>
+                        <span class="pwm-sep">&bull;</span>
+                        <span>ARCH: <strong>MCAL/HAL</strong></span>
+                        <span class="pwm-sep">&bull;</span>
+                        <span>STD: <strong>MISRA-C</strong></span>
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <a href="#projects" class="btn-pill btn-solid">Explore Projects &darr;</a>
+                    <a href="assets/Abdulrahman_Ali_CV.pdf" target="_blank" class="btn-pill btn-ghost">&#8595; Download CV</a>
+                    <a href="#contact" class="btn-pill btn-ghost">Contact Me</a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <img src="images/banner.jpg" alt="AVR ATmega128 Microcontroller Map" />
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="section-block">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Profile</span>
+                <h2 class="section-title">About Me</h2>
+            </div>
+            <div class="about-grid">
+                <div>
+                    <p class="about-text">
+                        I'm a third-year <strong>Communications &amp; Electronics Engineering</strong> student at the Higher Technological Institute (HTI) in Cairo, focused on building clean, dependable Embedded Systems from the register level up.
+                    </p>
+                    <p class="about-text">
+                        My workflow combines MISRA-compliant Embedded C, Layered Architecture (MCAL, HAL, APP, LIB), and hardware simulation in Proteus, SimulIDE, and Multisim—backed by hands-on PCB fabrication and breadboard testing.
+                    </p>
+                    <p class="about-text">
+                        Alongside embedded development, I'm actively learning <strong>Cybersecurity</strong> and Python to understand how hardware and firmware stay secure in real-world environments.
+                    </p>
+                </div>
+                <div class="meta-card">
+                    <table class="meta-table">
+                        <tr><td>UNIVERSITY</td><td>HTI (3rd Year)</td></tr>
+                        <tr><td>MAJOR</td><td>Comm. &amp; Electronics</td></tr>
+                        <tr><td>PRIMARY</td><td>Embedded Systems</td></tr>
+                        <tr><td>LEARNING</td><td>Cybersecurity &amp; Python</td></tr>
+                        <tr><td>LOCATION</td><td>Cairo, Egypt</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="skills" class="section-block">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Capabilities</span>
+                <h2 class="section-title">Technical Stack</h2>
+                <p class="section-sub">Languages, microcontrollers, simulation environments, and security fundamentals.</p>
+            </div>
+            <div class="skills-wrap">
+                <div class="skill-group">
+                    <h3>Programming Languages</h3>
+                    <div class="pill-list">
+                        <span class="pill accent">Embedded C</span>
+                        <span class="pill">C Programming</span>
+                        <span class="pill">C++ (OOP)</span>
+                        <span class="pill">Python (Studying)</span>
+                    </div>
+                </div>
+                <div class="skill-group">
+                    <h3>Microcontrollers &amp; Firmware</h3>
+                    <div class="pill-list">
+                        <span class="pill accent">ATmega128</span>
+                        <span class="pill accent">ATmega32 / 16</span>
+                        <span class="pill accent">ESP32</span>
+                        <span class="pill">MCAL / HAL / APP / LIB</span>
+                        <span class="pill">MISRA C &amp; Doxygen</span>
+                        <span class="pill">DIO / ADC / UART / SPI / Timers</span>
+                    </div>
+                </div>
+                <div class="skill-group">
+                    <h3>Hardware, Tools &amp; Security</h3>
+                    <div class="pill-list">
+                        <span class="pill">Proteus</span>
+                        <span class="pill">SimulIDE</span>
+                        <span class="pill">Multisim</span>
+                        <span class="pill accent">Cybersecurity (Learning)</span>
+                        <span class="pill">PCB Design</span>
+                        <span class="pill">Git &amp; GitHub</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="projects" class="section-block">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Portfolio</span>
+                <h2 class="section-title">Featured Projects</h2>
+                <p class="section-sub">Click any schematic or photo to zoom in full screen.</p>
+            </div>
+
+            <div class="project-row">
+                <div>
+                    <span class="proj-tag">ATmega128 &bull; Firmware</span>
+                    <h3 class="proj-title">Automotive Mini-ECU</h3>
+                    <p class="proj-meta">Embedded C &bull; FSM Diagnostics &bull; RS485 &bull; Private Repo</p>
+                    <p class="proj-desc">
+                        An automotive diagnostic Electronic Control Unit built around a Finite State Machine (Normal, DIAG, Fault, Safe Mode) to monitor engine health and enforce fail-safe operation.
+                    </p>
+                    <ul class="proj-bullets">
+                        <li>LM35 temperature sensing, battery voltage monitoring, L298 PWM fan control, and 20x4 LCD status display.</li>
+                        <li>Interrupt-driven USART0 with Ring Buffer, RS485 (MAX485), Bluetooth HC-05, and ESP8266 integration.</li>
+                    </ul>
+                    <span class="pill">Private Company Repository</span>
+                </div>
+                <div class="carousel" data-images='[{"src":"images/ecu.png","cap":"Proteus Full Schematic"},{"src":"images/ecu.jpg","cap":"Hardware Setup"}]'>
+                    <img class="carousel-img zoomable" src="images/ecu.png" alt="Automotive Mini-ECU" />
+                    <div class="carousel-controls">
+                        <span class="carousel-caption">Proteus Full Schematic</span>
+                        <div class="carousel-btns">
+                            <button class="car-btn prev" aria-label="Previous">&lsaquo;</button>
+                            <span class="car-counter">1/2</span>
+                            <button class="car-btn next" aria-label="Next">&rsaquo;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="project-row">
+                <div>
+                    <span class="proj-tag">NTI Capstone &bull; Team Leader</span>
+                    <h3 class="proj-title">Automated Smart Parking IoT</h3>
+                    <p class="proj-meta">ATmega32 &bull; Layered Architecture (MCAL / HAL / APP)</p>
+                    <p class="proj-desc">
+                        An automated garage management system tracking available spots and operating the entrance gate automatically via a DC Motor (L293D H-Bridge).
+                    </p>
+                    <ul class="proj-bullets">
+                        <li>Strict Layered Architecture with full Doxygen documentation and MISRA C conventions.</li>
+                        <li>4-bit LCD live spot counter, 4x4 Keypad entry, status LEDs, and real-time UART logging.</li>
+                    </ul>
+                    <a href="https://github.com/abdelaziz4338-bit/Automated-Parking-LOT-System-Project" target="_blank" class="btn-pill btn-solid">View on GitHub &rarr;</a>
+                </div>
+                <div class="carousel" data-images='[{"src":"images/parking.png","cap":"Proteus Simulation"},{"src":"images/parking.jpg","cap":"Hardware Prototype"}]'>
+                    <img class="carousel-img zoomable" src="images/parking.png" alt="Smart Parking IoT" />
+                    <div class="carousel-controls">
+                        <span class="carousel-caption">Proteus Simulation</span>
+                        <div class="carousel-btns">
+                            <button class="car-btn prev" aria-label="Previous">&lsaquo;</button>
+                            <span class="car-counter">1/2</span>
+                            <button class="car-btn next" aria-label="Next">&rsaquo;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="project-row">
+                <div>
+                    <span class="proj-tag">Digital Logic &bull; HTI College Project</span>
+                    <h3 class="proj-title">Digital Combination Lock (ROM FSM)</h3>
+                    <p class="proj-meta">5-Bit / 32 States &bull; 27C64 EPROM &bull; 74LS148 &bull; 74LS374</p>
+                    <p class="proj-desc">
+                        A microcontroller-free programmable security lock utilizing a 5-bit (32-state) Finite State Machine stored as a compiled <code>.hex</code> lookup table in a 27C64 EPROM.
+                    </p>
+                    <ul class="proj-bullets">
+                        <li>Primary passcode (0-3-4) with 2-trial limit before triggering the buzzer alarm, plus single-trial master reset (2-4).</li>
+                        <li>Built with discrete priority encoders, octal latches, and combinational gate logic.</li>
+                    </ul>
+                    <div class="btn-row">
+                        <a href="state-table.html" target="_blank" class="btn-pill btn-solid">View State Table (512 ROM Entries) &rarr;</a>
+                        <span class="pill">HTI College Project</span>
+                    </div>
+                </div>
+                <div class="carousel" data-images='[{"src":"images/lock_state.png","cap":"5-Bit State Diagram (32 States)"},{"src":"images/lock.png","cap":"Proteus Circuit Schematic"}]'>
+                    <img class="carousel-img zoomable" src="images/lock_state.png" alt="Digital Lock State Diagram" />
+                    <div class="carousel-controls">
+                        <span class="carousel-caption">5-Bit State Diagram (32 States)</span>
+                        <div class="carousel-btns">
+                            <button class="car-btn prev" aria-label="Previous">&lsaquo;</button>
+                            <span class="car-counter">1/2</span>
+                            <button class="car-btn next" aria-label="Next">&rsaquo;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="project-row" style="margin-bottom: 0;">
+                <div>
+                    <span class="proj-tag">Digital Logic &bull; HTI College Project</span>
+                    <h3 class="proj-title">8x8 LED Matrix Display Controller</h3>
+                    <p class="proj-meta">27C64 EPROM &bull; 74LS138 Decoder &bull; 74LS193 / 74LS93 Counters</p>
+                    <p class="proj-desc">
+                        Pure digital logic display driver rendering custom scrolling patterns on an 8x8 LED matrix using high-speed row/column multiplexing.
+                    </p>
+                    <ul class="proj-bullets">
+                        <li>Frame data stored in 27C64 EPROM addressed sequentially via cascaded 74LS193 counters.</li>
+                        <li>74LS93 binary counter paired with 74LS138 3-to-8 decoder for flicker-free scanning.</li>
+                    </ul>
+                    <span class="pill">HTI College Project</span>
+                </div>
+                <div class="carousel">
+                    <img class="carousel-img zoomable" src="images/led-matrix.png" alt="8x8 LED Matrix Schematic" />
+                    <div class="carousel-controls">
+                        <span class="carousel-caption">Proteus Digital Logic Schematic</span>
+                        <span class="car-counter">1/1</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="hardware" class="section-block">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Bench Work</span>
+                <h2 class="section-title">Hardware, Analog &amp; PCB Labs</h2>
+                <p class="section-sub">Hands-on circuit fabrication, breadboard prototyping, and hardware verification.</p>
+            </div>
+            <div class="cards-grid">
+                <div class="card">
+                    <img class="card-img zoomable" src="images/power_supply.jpg" alt="Dual-Rail DC Power Supply PCB" />
+                    <div class="card-top"><span>PCB Fabrication</span><span>Avometer Verified</span></div>
+                    <h3>Dual-Rail DC Power Supply</h3>
+                    <p>Designed and fabricated a dual-rail positive and negative voltage DC power supply on PCB for analog op-amp circuits, verified using an Avometer.</p>
+                    <div class="pill-list">
+                        <span class="pill">PCB</span><span class="pill">Dual-Rail</span><span class="pill">Avometer</span>
+                    </div>
+                </div>
+                <div class="card">
+                    <img class="card-img zoomable" src="images/ir_alarm.jpg" alt="IR Sensor Alarm Circuit" />
+                    <div class="card-top"><span>Analog Electronics</span><span>Breadboard</span></div>
+                    <h3>IR Sensor Alarm Circuit</h3>
+                    <p>Built a physical beam-break alarm using one PNP transistor, one NPN transistor, and an active buzzer, tested by blocking the IR beam with paper.</p>
+                    <div class="pill-list">
+                        <span class="pill">PNP &amp; NPN</span><span class="pill">IR Sensor</span><span class="pill">Buzzer</span>
+                    </div>
+                </div>
+                <div class="card">
+                    <img class="card-img zoomable" src="images/ldr_circuit.jpg" alt="Dark-Activated LDR Circuit" />
+                    <div class="card-top"><span>Op-Amp Comparator</span><span>Proteus &amp; Breadboard</span></div>
+                    <h3>Dark-Activated LDR Circuit</h3>
+                    <p>Designed and simulated an automatic night-light switch using an LM358 operational amplifier and an LDR in Proteus, then built and verified it on a breadboard.</p>
+                    <div class="pill-list">
+                        <span class="pill">LM358</span><span class="pill">LDR</span><span class="pill">Proteus</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="journey" class="section-block">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Background</span>
+                <h2 class="section-title">Education &amp; Training</h2>
+            </div>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <span class="timeline-date">ONGOING &bull; SELF-PACED</span>
+                    <h3>Cybersecurity &amp; Python Studies</h3>
+                    <p>Building foundational knowledge in Cybersecurity concepts, networking, and Python scripting to complement embedded systems and hardware engineering.</p>
+                    <div class="pill-list">
+                        <span class="pill accent">Cybersecurity</span><span class="pill">Python</span>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <span class="timeline-date">OCT 2026 &bull; GESTELL (60 HRS)</span>
+                    <h3>Embedded Systems Development &amp; Microcontroller Interfacing</h3>
+                    <p>Completed technical evaluations in Layered Architecture, MISRA C, SDLC, Doxygen, AVR ATmega16/32/128 peripherals, and sensor interfacing (RFID, Bluetooth, DHT11, ADXL337).</p>
+                    <div class="pill-list">
+                        <span class="pill accent">Gestell</span><span class="pill">ATmega128</span><span class="pill">MISRA C</span>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <span class="timeline-date">JUL 2026 &bull; NTI / MCIT (120 HRS)</span>
+                    <h3>Embedded Systems Intensive Training</h3>
+                    <p>Hands-on training covering Embedded C, Bitmath, Layered Architecture (MCAL/HAL/APP/LIB), and AVR peripherals (DIO, ADC, UART, EXTI, Timers, SPI). Led the Smart Parking capstone team project.</p>
+                    <div class="pill-list">
+                        <span class="pill accent">Team Leader</span><span class="pill">ATmega32</span><span class="pill">Layered Arch</span>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <span class="timeline-date">3RD YEAR &bull; HTI CAIRO</span>
+                    <h3>B.Sc. in Communications &amp; Electronics Engineering</h3>
+                    <p>Coursework in Electrical Circuits, Digital Logic Design, Signals &amp; Systems, Algorithms &amp; Data Structures, C/C++ OOP, and Electromechanical Energy Conversion.</p>
+                    <div class="pill-list">
+                        <span class="pill accent">HTI</span><span class="pill">Digital Logic</span><span class="pill">Circuits</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="certifications" class="section-block">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Credentials</span>
+                <h2 class="section-title">Certifications</h2>
+                <p class="section-sub">Verified embedded systems training programs and technical evaluations.</p>
+            </div>
+            <div class="cards-grid">
+                <div class="card">
+                    <a href="images/gestell_cert.jpg" target="_blank" title="Click to view full certificate">
+                        <img class="cert-img" src="images/gestell_cert.jpg" alt="Gestell Embedded Systems Certificate" />
+                    </a>
+                    <div class="card-top"><span>GESTELL</span><span>60 Hours &bull; Oct 2026</span></div>
+                    <h3>Embedded Systems Development &amp; Interfacing</h3>
+                    <p>
+                        Completed technical evaluations covering C Programming, Layered Architecture, MISRA C, SDLC, Doxygen, Git/GitHub, AVR (ATmega16/32/128), and sensor interfacing (RFID, Bluetooth, DHT11, ADXL337).
+                    </p>
+                    <div class="btn-row">
+                        <a href="images/gestell_cert.jpg" target="_blank" class="btn-pill btn-ghost" style="padding: 8px 16px; font-size: 0.85rem;">View Full Certificate &nearr;</a>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <a href="images/nti_cert.jpg" target="_blank" title="Click to view full certificate">
+                        <img class="cert-img" src="images/nti_cert.jpg" alt="NTI Embedded Systems Certificate" />
+                    </a>
+                    <div class="card-top"><span>NTI (MCIT)</span><span>120 Hours &bull; Jul 2026</span></div>
+                    <h3>Embedded Systems Training Course</h3>
+                    <p>
+                        Intensive 120-hour program at the National Telecommunication Institute (03/07/2026 – 30/07/2026) covering Embedded C, Layered Architecture (MCAL/HAL/APP/LIB), AVR peripherals, and leading the Smart Parking capstone project.
+                    </p>
+                    <div class="btn-row">
+                        <a href="images/nti_cert.jpg" target="_blank" class="btn-pill btn-ghost" style="padding: 8px 16px; font-size: 0.85rem;">View Full Certificate &nearr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="section-block" style="border-bottom: none;">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Connect</span>
+                <h2 class="section-title">Get In Touch</h2>
+            </div>
+            <div class="contact-box">
+                <span class="mono" style="font-size: 0.82rem; color: var(--text-muted);">DIRECT EMAIL</span><br />
+                <a class="contact-email" href="mailto:abdelaziz4338@gmail.com">abdelaziz4338@gmail.com &nearr;</a>
+                <div class="btn-row">
+                    <a href="mailto:abdelaziz4338@gmail.com" class="btn-pill btn-solid">Email Me</a>
+                    <button class="btn-pill btn-ghost" id="copyEmailBtn">Copy Email</button>
+                    <a href="https://github.com/abdelaziz4338-bit" target="_blank" class="btn-pill btn-ghost">GitHub &rarr;</a>
+                    <a href="https://www.linkedin.com/in/abdulrahman-ali-85a0ab378" target="_blank" class="btn-pill btn-ghost">LinkedIn &rarr;</a>
+                    <a href="assets/Abdulrahman_Ali_CV.pdf" target="_blank" class="btn-pill btn-ghost">&#8595; Download CV</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">&copy; 2026 Abdulrahman Ali. All rights reserved.</div>
+    </footer>
+
+    <!-- Lightbox Modal -->
+    <div class="lightbox" id="lightbox">
+        <button class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
+        <img id="lightboxImg" src="" alt="Zoomed preview" />
+    </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => { document.getElementById('intro-screen').classList.add('fade-out'); }, 2200);
+        });
+
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        function applyTheme(t) {
+            htmlEl.setAttribute('data-theme', t);
+            themeIcon.innerHTML = t === 'dark' ? '&#9728;' : '&#9790;';
+            localStorage.setItem('theme', t);
+        }
+        applyTheme(localStorage.getItem('theme') || 'light');
+        themeToggle.addEventListener('click', () => {
+            applyTheme(htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+
+        const menuBtn = document.getElementById('menuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+
+        const progressBar = document.getElementById('scrollProgress');
+        window.addEventListener('scroll', () => {
+            const h = document.documentElement.scrollHeight - window.innerHeight;
+            progressBar.style.width = h > 0 ? (window.scrollY / h) * 100 + '%' : '0%';
+        });
+
+        const pwmStates = [
+            { duty: '50%', path: 'M0 19 H10 V5 H31 V19 H52 V5 H73 V19 H84 H94 V5 H115 V19 H136 V5 H157 V19 H168' },
+            { duty: '75%', path: 'M0 19 H5 V5 H36 V19 H47 V5 H78 V19 H84 H89 V5 H120 V19 H131 V5 H162 V19 H168' },
+            { duty: '25%', path: 'M0 19 H15 V5 H26 V19 H57 V5 H68 V19 H84 H99 V5 H110 V19 H141 V5 H152 V19 H168' }
+        ];
+        let pwmIdx = 0;
+        document.getElementById('pwmBar').addEventListener('click', () => {
+            pwmIdx = (pwmIdx + 1) % pwmStates.length;
+            document.getElementById('pwmPath').setAttribute('d', pwmStates[pwmIdx].path);
+            document.getElementById('pwmDuty').textContent = pwmStates[pwmIdx].duty;
+        });
+
+        document.querySelectorAll('.carousel[data-images]').forEach(car => {
+            const imgs = JSON.parse(car.getAttribute('data-images'));
+            let idx = 0;
+            const imgEl = car.querySelector('.carousel-img');
+            const capEl = car.querySelector('.carousel-caption');
+            const cntEl = car.querySelector('.car-counter');
+            const update = () => {
+                imgEl.src = imgs[idx].src;
+                capEl.textContent = imgs[idx].cap;
+                cntEl.textContent = `${idx + 1}/${imgs.length}`;
+            };
+            car.querySelector('.prev').addEventListener('click', () => { idx = (idx - 1 + imgs.length) % imgs.length; update(); });
+            car.querySelector('.next').addEventListener('click', () => { idx = (idx + 1) % imgs.length; update(); });
+        });
+
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        document.querySelectorAll('.zoomable').forEach(img => {
+            img.addEventListener('click', () => {
+                lightboxImg.src = img.src;
+                lightbox.classList.add('open');
+            });
+        });
+        lightbox.addEventListener('click', (e) => {
+            if (e.target !== lightboxImg) lightbox.classList.remove('open');
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') lightbox.classList.remove('open');
+        });
+
+        const copyBtn = document.getElementById('copyEmailBtn');
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText('abdelaziz4338@gmail.com');
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => copyBtn.textContent = 'Copy Email', 1800);
+        });
+    </script>
+</body>
+</html>

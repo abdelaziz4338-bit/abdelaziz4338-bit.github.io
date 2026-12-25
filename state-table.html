@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digital Lock 5-Bit State Table | Abdulrahman Ali</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+            background-color: #f8fafc;
+            background-image:
+                linear-gradient(rgba(15, 37, 55, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 37, 55, 0.045) 1px, transparent 1px);
+            background-size: 32px 32px;
+            color: #0f172a;
+            line-height: 1.6;
+            padding: 32px 0 60px 0;
+        }
+        .container {
+            width: 94%;
+            max-width: 1320px;
+            margin: 0 auto;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #0f2537;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.92rem;
+            padding: 10px 18px;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+        .back-btn:hover { background: #2563eb; }
+        .header-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #2563eb;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(15, 37, 55, 0.05);
+        }
+        .header-card h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #0f2537;
+            margin-bottom: 12px;
+        }
+        .info-list {
+            list-style: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.84rem;
+            color: #334155;
+        }
+        .info-list li {
+            padding: 4px 0;
+        }
+        .controls {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+        #searchInput {
+            flex: 1;
+            min-width: 260px;
+            padding: 12px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: #0f172a;
+            background: #ffffff;
+            outline: none;
+        }
+        #searchInput:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .legend {
+            display: flex;
+            gap: 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .dot-open { color: #15803d; }
+        .dot-buz { color: #b91c1c; }
+        .table-wrap {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            overflow-x: auto;
+            box-shadow: 0 6px 18px rgba(15, 37, 55, 0.05);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            text-align: center;
+        }
+        thead th {
+            position: sticky;
+            top: 0;
+            background: #0f2537;
+            color: #ffffff;
+            padding: 12px 10px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        tbody td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        tbody tr:hover {
+            background-color: #eff6ff;
+        }
+        tbody tr.row-open {
+            background-color: #dcfce7;
+            color: #14532d;
+            font-weight: 600;
+        }
+        tbody tr.row-buz {
+            background-color: #fee2e2;
+            color: #7f1d1d;
+        }
+        .count-badge {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <a href="index.html#project-3" class="back-btn">&larr; Back to Portfolio</a>
+            <span class="count-badge" id="rowCount">Showing 512 / 512 ROM Entries</span>
+        </div>
+
+        <div class="header-card">
+            <h1>DIGITAL LOCK COMPLETE STATE TABLE (5-BIT / 32 STATES | DECIMAL 0-9 | PASS: 0-3-4 | MASTER RESET: 2-4 -&gt; S0)</h1>
+            <ul class="info-list">
+                <li>ROM Address (A8..A0): A8..A4 = Current State Q4..Q0 (Q3=TRIAL_2, Q4=BUZ) | A3..A0 = Key Code K3..K0</li><li>ROM Data    (D7..D0): D7..D4 = NS3..NS0 | D3 = X1 | D2 = X0 | D1 = NS4 | D0 = M (OPEN_LOCK)</li><li>Keys: 0-9 = Digits | 10 = BACKSPACE (step back 1 digit) | 11 = ENTER | 12-15 = No Key (Stay)</li><li>LEDs: I1 = X1 OR X0 | I2 = X1 | I3 = X1 AND X0 | TRIAL_2 = Q3 | BUZ = Q4 | OPEN_LOCK = M</li>
+            </ul>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Search by State (e.g. S0, S24), Addr (0x000), Key (ENTER), or Description..." />
+            <div class="legend">
+                <span class="dot-open">&#9632; OPEN_LOCK (M=1)</span>
+                <span class="dot-buz">&#9632; ALARM / BUZZER (BUZ=1)</span>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table id="stateTable">
+                <thead>
+                    <tr><th>Addr</th><th>State</th><th>Q4..Q0</th><th>K</th><th>Key</th><th>Next</th><th>NS4..0</th><th>Byte</th><th>D7..D0</th><th>X1X0</th><th>I1I2I3</th><th>M</th><th>T2</th><th>BUZ</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>0x000</td><td>S0</td><td>00000</td><td>0</td><td>Digit 0</td><td>S1</td><td>00001</td><td>10</td><td>00010000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x001</td><td>S0</td><td>00000</td><td>1</td><td>Digit 1</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x002</td><td>S0</td><td>00000</td><td>2</td><td>Digit 2</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x003</td><td>S0</td><td>00000</td><td>3</td><td>Digit 3</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x004</td><td>S0</td><td>00000</td><td>4</td><td>Digit 4</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x005</td><td>S0</td><td>00000</td><td>5</td><td>Digit 5</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x006</td><td>S0</td><td>00000</td><td>6</td><td>Digit 6</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x007</td><td>S0</td><td>00000</td><td>7</td><td>Digit 7</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x008</td><td>S0</td><td>00000</td><td>8</td><td>Digit 8</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x009</td><td>S0</td><td>00000</td><td>9</td><td>Digit 9</td><td>S3</td><td>00011</td><td>30</td><td>00110000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x00A</td><td>S0</td><td>00000</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x00B</td><td>S0</td><td>00000</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x00C</td><td>S0</td><td>00000</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x00D</td><td>S0</td><td>00000</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x00E</td><td>S0</td><td>00000</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x00F</td><td>S0</td><td>00000</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>0</td><td>Trial 1 Start</td></tr>
+<tr><td>0x010</td><td>S1</td><td>00001</td><td>0</td><td>Digit 0</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x011</td><td>S1</td><td>00001</td><td>1</td><td>Digit 1</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x012</td><td>S1</td><td>00001</td><td>2</td><td>Digit 2</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x013</td><td>S1</td><td>00001</td><td>3</td><td>Digit 3</td><td>S4</td><td>00100</td><td>44</td><td>01000100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x014</td><td>S1</td><td>00001</td><td>4</td><td>Digit 4</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x015</td><td>S1</td><td>00001</td><td>5</td><td>Digit 5</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x016</td><td>S1</td><td>00001</td><td>6</td><td>Digit 6</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x017</td><td>S1</td><td>00001</td><td>7</td><td>Digit 7</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x018</td><td>S1</td><td>00001</td><td>8</td><td>Digit 8</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x019</td><td>S1</td><td>00001</td><td>9</td><td>Digit 9</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x01A</td><td>S1</td><td>00001</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>04</td><td>00000100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x01B</td><td>S1</td><td>00001</td><td>11</td><td>ENTER</td><td>S8</td><td>01000</td><td>84</td><td>10000100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x01C</td><td>S1</td><td>00001</td><td>12</td><td>NoKey(12)</td><td>S1</td><td>00001</td><td>14</td><td>00010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x01D</td><td>S1</td><td>00001</td><td>13</td><td>NoKey(13)</td><td>S1</td><td>00001</td><td>14</td><td>00010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x01E</td><td>S1</td><td>00001</td><td>14</td><td>NoKey(14)</td><td>S1</td><td>00001</td><td>14</td><td>00010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr><td>0x01F</td><td>S1</td><td>00001</td><td>15</td><td>NoKey(15)</td><td>S1</td><td>00001</td><td>14</td><td>00010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 OK (0)</td></tr>
+<tr class="row-open"><td>0x020</td><td>S2</td><td>00010</td><td>0</td><td>Digit 0</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x021</td><td>S2</td><td>00010</td><td>1</td><td>Digit 1</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x022</td><td>S2</td><td>00010</td><td>2</td><td>Digit 2</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x023</td><td>S2</td><td>00010</td><td>3</td><td>Digit 3</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x024</td><td>S2</td><td>00010</td><td>4</td><td>Digit 4</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x025</td><td>S2</td><td>00010</td><td>5</td><td>Digit 5</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x026</td><td>S2</td><td>00010</td><td>6</td><td>Digit 6</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x027</td><td>S2</td><td>00010</td><td>7</td><td>Digit 7</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x028</td><td>S2</td><td>00010</td><td>8</td><td>Digit 8</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x029</td><td>S2</td><td>00010</td><td>9</td><td>Digit 9</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x02A</td><td>S2</td><td>00010</td><td>10</td><td>BACKSPACE</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x02B</td><td>S2</td><td>00010</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>01</td><td>00000001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x02C</td><td>S2</td><td>00010</td><td>12</td><td>NoKey(12)</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x02D</td><td>S2</td><td>00010</td><td>13</td><td>NoKey(13)</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x02E</td><td>S2</td><td>00010</td><td>14</td><td>NoKey(14)</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr class="row-open"><td>0x02F</td><td>S2</td><td>00010</td><td>15</td><td>NoKey(15)</td><td>S2</td><td>00010</td><td>21</td><td>00100001</td><td>00</td><td>000</td><td>1</td><td>0</td><td>0</td><td>OPEN LOCK (all other LEDs OFF)</td></tr>
+<tr><td>0x030</td><td>S3</td><td>00011</td><td>0</td><td>Digit 0</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x031</td><td>S3</td><td>00011</td><td>1</td><td>Digit 1</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x032</td><td>S3</td><td>00011</td><td>2</td><td>Digit 2</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x033</td><td>S3</td><td>00011</td><td>3</td><td>Digit 3</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x034</td><td>S3</td><td>00011</td><td>4</td><td>Digit 4</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x035</td><td>S3</td><td>00011</td><td>5</td><td>Digit 5</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x036</td><td>S3</td><td>00011</td><td>6</td><td>Digit 6</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x037</td><td>S3</td><td>00011</td><td>7</td><td>Digit 7</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x038</td><td>S3</td><td>00011</td><td>8</td><td>Digit 8</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x039</td><td>S3</td><td>00011</td><td>9</td><td>Digit 9</td><td>S5</td><td>00101</td><td>54</td><td>01010100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x03A</td><td>S3</td><td>00011</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>04</td><td>00000100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x03B</td><td>S3</td><td>00011</td><td>11</td><td>ENTER</td><td>S8</td><td>01000</td><td>84</td><td>10000100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x03C</td><td>S3</td><td>00011</td><td>12</td><td>NoKey(12)</td><td>S3</td><td>00011</td><td>34</td><td>00110100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x03D</td><td>S3</td><td>00011</td><td>13</td><td>NoKey(13)</td><td>S3</td><td>00011</td><td>34</td><td>00110100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x03E</td><td>S3</td><td>00011</td><td>14</td><td>NoKey(14)</td><td>S3</td><td>00011</td><td>34</td><td>00110100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x03F</td><td>S3</td><td>00011</td><td>15</td><td>NoKey(15)</td><td>S3</td><td>00011</td><td>34</td><td>00110100</td><td>01</td><td>100</td><td>0</td><td>0</td><td>0</td><td>T1 Digit 1 WRONG</td></tr>
+<tr><td>0x040</td><td>S4</td><td>00100</td><td>0</td><td>Digit 0</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x041</td><td>S4</td><td>00100</td><td>1</td><td>Digit 1</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x042</td><td>S4</td><td>00100</td><td>2</td><td>Digit 2</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x043</td><td>S4</td><td>00100</td><td>3</td><td>Digit 3</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x044</td><td>S4</td><td>00100</td><td>4</td><td>Digit 4</td><td>S6</td><td>00110</td><td>68</td><td>01101000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x045</td><td>S4</td><td>00100</td><td>5</td><td>Digit 5</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x046</td><td>S4</td><td>00100</td><td>6</td><td>Digit 6</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x047</td><td>S4</td><td>00100</td><td>7</td><td>Digit 7</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x048</td><td>S4</td><td>00100</td><td>8</td><td>Digit 8</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x049</td><td>S4</td><td>00100</td><td>9</td><td>Digit 9</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x04A</td><td>S4</td><td>00100</td><td>10</td><td>BACKSPACE</td><td>S1</td><td>00001</td><td>18</td><td>00011000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x04B</td><td>S4</td><td>00100</td><td>11</td><td>ENTER</td><td>S8</td><td>01000</td><td>88</td><td>10001000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x04C</td><td>S4</td><td>00100</td><td>12</td><td>NoKey(12)</td><td>S4</td><td>00100</td><td>48</td><td>01001000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x04D</td><td>S4</td><td>00100</td><td>13</td><td>NoKey(13)</td><td>S4</td><td>00100</td><td>48</td><td>01001000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x04E</td><td>S4</td><td>00100</td><td>14</td><td>NoKey(14)</td><td>S4</td><td>00100</td><td>48</td><td>01001000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x04F</td><td>S4</td><td>00100</td><td>15</td><td>NoKey(15)</td><td>S4</td><td>00100</td><td>48</td><td>01001000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x050</td><td>S5</td><td>00101</td><td>0</td><td>Digit 0</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x051</td><td>S5</td><td>00101</td><td>1</td><td>Digit 1</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x052</td><td>S5</td><td>00101</td><td>2</td><td>Digit 2</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x053</td><td>S5</td><td>00101</td><td>3</td><td>Digit 3</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x054</td><td>S5</td><td>00101</td><td>4</td><td>Digit 4</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x055</td><td>S5</td><td>00101</td><td>5</td><td>Digit 5</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x056</td><td>S5</td><td>00101</td><td>6</td><td>Digit 6</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x057</td><td>S5</td><td>00101</td><td>7</td><td>Digit 7</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x058</td><td>S5</td><td>00101</td><td>8</td><td>Digit 8</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x059</td><td>S5</td><td>00101</td><td>9</td><td>Digit 9</td><td>S7</td><td>00111</td><td>78</td><td>01111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x05A</td><td>S5</td><td>00101</td><td>10</td><td>BACKSPACE</td><td>S3</td><td>00011</td><td>38</td><td>00111000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x05B</td><td>S5</td><td>00101</td><td>11</td><td>ENTER</td><td>S8</td><td>01000</td><td>88</td><td>10001000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x05C</td><td>S5</td><td>00101</td><td>12</td><td>NoKey(12)</td><td>S5</td><td>00101</td><td>58</td><td>01011000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x05D</td><td>S5</td><td>00101</td><td>13</td><td>NoKey(13)</td><td>S5</td><td>00101</td><td>58</td><td>01011000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x05E</td><td>S5</td><td>00101</td><td>14</td><td>NoKey(14)</td><td>S5</td><td>00101</td><td>58</td><td>01011000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x05F</td><td>S5</td><td>00101</td><td>15</td><td>NoKey(15)</td><td>S5</td><td>00101</td><td>58</td><td>01011000</td><td>10</td><td>110</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2 WRONG</td></tr>
+<tr><td>0x060</td><td>S6</td><td>00110</td><td>0</td><td>Digit 0</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x061</td><td>S6</td><td>00110</td><td>1</td><td>Digit 1</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x062</td><td>S6</td><td>00110</td><td>2</td><td>Digit 2</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x063</td><td>S6</td><td>00110</td><td>3</td><td>Digit 3</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x064</td><td>S6</td><td>00110</td><td>4</td><td>Digit 4</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x065</td><td>S6</td><td>00110</td><td>5</td><td>Digit 5</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x066</td><td>S6</td><td>00110</td><td>6</td><td>Digit 6</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x067</td><td>S6</td><td>00110</td><td>7</td><td>Digit 7</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x068</td><td>S6</td><td>00110</td><td>8</td><td>Digit 8</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x069</td><td>S6</td><td>00110</td><td>9</td><td>Digit 9</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x06A</td><td>S6</td><td>00110</td><td>10</td><td>BACKSPACE</td><td>S4</td><td>00100</td><td>4C</td><td>01001100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x06B</td><td>S6</td><td>00110</td><td>11</td><td>ENTER</td><td>S2</td><td>00010</td><td>2C</td><td>00101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x06C</td><td>S6</td><td>00110</td><td>12</td><td>NoKey(12)</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x06D</td><td>S6</td><td>00110</td><td>13</td><td>NoKey(13)</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x06E</td><td>S6</td><td>00110</td><td>14</td><td>NoKey(14)</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x06F</td><td>S6</td><td>00110</td><td>15</td><td>NoKey(15)</td><td>S6</td><td>00110</td><td>6C</td><td>01101100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x070</td><td>S7</td><td>00111</td><td>0</td><td>Digit 0</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x071</td><td>S7</td><td>00111</td><td>1</td><td>Digit 1</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x072</td><td>S7</td><td>00111</td><td>2</td><td>Digit 2</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x073</td><td>S7</td><td>00111</td><td>3</td><td>Digit 3</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x074</td><td>S7</td><td>00111</td><td>4</td><td>Digit 4</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x075</td><td>S7</td><td>00111</td><td>5</td><td>Digit 5</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x076</td><td>S7</td><td>00111</td><td>6</td><td>Digit 6</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x077</td><td>S7</td><td>00111</td><td>7</td><td>Digit 7</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x078</td><td>S7</td><td>00111</td><td>8</td><td>Digit 8</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x079</td><td>S7</td><td>00111</td><td>9</td><td>Digit 9</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x07A</td><td>S7</td><td>00111</td><td>10</td><td>BACKSPACE</td><td>S5</td><td>00101</td><td>5C</td><td>01011100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x07B</td><td>S7</td><td>00111</td><td>11</td><td>ENTER</td><td>S8</td><td>01000</td><td>8C</td><td>10001100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x07C</td><td>S7</td><td>00111</td><td>12</td><td>NoKey(12)</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x07D</td><td>S7</td><td>00111</td><td>13</td><td>NoKey(13)</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x07E</td><td>S7</td><td>00111</td><td>14</td><td>NoKey(14)</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x07F</td><td>S7</td><td>00111</td><td>15</td><td>NoKey(15)</td><td>S7</td><td>00111</td><td>7C</td><td>01111100</td><td>11</td><td>111</td><td>0</td><td>0</td><td>0</td><td>T1 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x080</td><td>S8</td><td>01000</td><td>0</td><td>Digit 0</td><td>S9</td><td>01001</td><td>90</td><td>10010000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x081</td><td>S8</td><td>01000</td><td>1</td><td>Digit 1</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x082</td><td>S8</td><td>01000</td><td>2</td><td>Digit 2</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x083</td><td>S8</td><td>01000</td><td>3</td><td>Digit 3</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x084</td><td>S8</td><td>01000</td><td>4</td><td>Digit 4</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x085</td><td>S8</td><td>01000</td><td>5</td><td>Digit 5</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x086</td><td>S8</td><td>01000</td><td>6</td><td>Digit 6</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x087</td><td>S8</td><td>01000</td><td>7</td><td>Digit 7</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x088</td><td>S8</td><td>01000</td><td>8</td><td>Digit 8</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x089</td><td>S8</td><td>01000</td><td>9</td><td>Digit 9</td><td>S10</td><td>01010</td><td>A0</td><td>10100000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x08A</td><td>S8</td><td>01000</td><td>10</td><td>BACKSPACE</td><td>S8</td><td>01000</td><td>80</td><td>10000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x08B</td><td>S8</td><td>01000</td><td>11</td><td>ENTER</td><td>S8</td><td>01000</td><td>80</td><td>10000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x08C</td><td>S8</td><td>01000</td><td>12</td><td>NoKey(12)</td><td>S8</td><td>01000</td><td>80</td><td>10000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x08D</td><td>S8</td><td>01000</td><td>13</td><td>NoKey(13)</td><td>S8</td><td>01000</td><td>80</td><td>10000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x08E</td><td>S8</td><td>01000</td><td>14</td><td>NoKey(14)</td><td>S8</td><td>01000</td><td>80</td><td>10000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x08F</td><td>S8</td><td>01000</td><td>15</td><td>NoKey(15)</td><td>S8</td><td>01000</td><td>80</td><td>10000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Trial 2 Start</td></tr>
+<tr><td>0x090</td><td>S9</td><td>01001</td><td>0</td><td>Digit 0</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x091</td><td>S9</td><td>01001</td><td>1</td><td>Digit 1</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x092</td><td>S9</td><td>01001</td><td>2</td><td>Digit 2</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x093</td><td>S9</td><td>01001</td><td>3</td><td>Digit 3</td><td>S11</td><td>01011</td><td>B4</td><td>10110100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x094</td><td>S9</td><td>01001</td><td>4</td><td>Digit 4</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x095</td><td>S9</td><td>01001</td><td>5</td><td>Digit 5</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x096</td><td>S9</td><td>01001</td><td>6</td><td>Digit 6</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x097</td><td>S9</td><td>01001</td><td>7</td><td>Digit 7</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x098</td><td>S9</td><td>01001</td><td>8</td><td>Digit 8</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x099</td><td>S9</td><td>01001</td><td>9</td><td>Digit 9</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x09A</td><td>S9</td><td>01001</td><td>10</td><td>BACKSPACE</td><td>S8</td><td>01000</td><td>84</td><td>10000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x09B</td><td>S9</td><td>01001</td><td>11</td><td>ENTER</td><td>S24</td><td>11000</td><td>86</td><td>10000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x09C</td><td>S9</td><td>01001</td><td>12</td><td>NoKey(12)</td><td>S9</td><td>01001</td><td>94</td><td>10010100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x09D</td><td>S9</td><td>01001</td><td>13</td><td>NoKey(13)</td><td>S9</td><td>01001</td><td>94</td><td>10010100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x09E</td><td>S9</td><td>01001</td><td>14</td><td>NoKey(14)</td><td>S9</td><td>01001</td><td>94</td><td>10010100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x09F</td><td>S9</td><td>01001</td><td>15</td><td>NoKey(15)</td><td>S9</td><td>01001</td><td>94</td><td>10010100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 OK (0)</td></tr>
+<tr><td>0x0A0</td><td>S10</td><td>01010</td><td>0</td><td>Digit 0</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A1</td><td>S10</td><td>01010</td><td>1</td><td>Digit 1</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A2</td><td>S10</td><td>01010</td><td>2</td><td>Digit 2</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A3</td><td>S10</td><td>01010</td><td>3</td><td>Digit 3</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A4</td><td>S10</td><td>01010</td><td>4</td><td>Digit 4</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A5</td><td>S10</td><td>01010</td><td>5</td><td>Digit 5</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A6</td><td>S10</td><td>01010</td><td>6</td><td>Digit 6</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A7</td><td>S10</td><td>01010</td><td>7</td><td>Digit 7</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A8</td><td>S10</td><td>01010</td><td>8</td><td>Digit 8</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0A9</td><td>S10</td><td>01010</td><td>9</td><td>Digit 9</td><td>S12</td><td>01100</td><td>C4</td><td>11000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0AA</td><td>S10</td><td>01010</td><td>10</td><td>BACKSPACE</td><td>S8</td><td>01000</td><td>84</td><td>10000100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0AB</td><td>S10</td><td>01010</td><td>11</td><td>ENTER</td><td>S24</td><td>11000</td><td>86</td><td>10000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0AC</td><td>S10</td><td>01010</td><td>12</td><td>NoKey(12)</td><td>S10</td><td>01010</td><td>A4</td><td>10100100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0AD</td><td>S10</td><td>01010</td><td>13</td><td>NoKey(13)</td><td>S10</td><td>01010</td><td>A4</td><td>10100100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0AE</td><td>S10</td><td>01010</td><td>14</td><td>NoKey(14)</td><td>S10</td><td>01010</td><td>A4</td><td>10100100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0AF</td><td>S10</td><td>01010</td><td>15</td><td>NoKey(15)</td><td>S10</td><td>01010</td><td>A4</td><td>10100100</td><td>01</td><td>100</td><td>0</td><td>1</td><td>0</td><td>T2 Digit 1 WRONG</td></tr>
+<tr><td>0x0B0</td><td>S11</td><td>01011</td><td>0</td><td>Digit 0</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B1</td><td>S11</td><td>01011</td><td>1</td><td>Digit 1</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B2</td><td>S11</td><td>01011</td><td>2</td><td>Digit 2</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B3</td><td>S11</td><td>01011</td><td>3</td><td>Digit 3</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B4</td><td>S11</td><td>01011</td><td>4</td><td>Digit 4</td><td>S13</td><td>01101</td><td>D8</td><td>11011000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B5</td><td>S11</td><td>01011</td><td>5</td><td>Digit 5</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B6</td><td>S11</td><td>01011</td><td>6</td><td>Digit 6</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B7</td><td>S11</td><td>01011</td><td>7</td><td>Digit 7</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B8</td><td>S11</td><td>01011</td><td>8</td><td>Digit 8</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0B9</td><td>S11</td><td>01011</td><td>9</td><td>Digit 9</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0BA</td><td>S11</td><td>01011</td><td>10</td><td>BACKSPACE</td><td>S9</td><td>01001</td><td>98</td><td>10011000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0BB</td><td>S11</td><td>01011</td><td>11</td><td>ENTER</td><td>S24</td><td>11000</td><td>8A</td><td>10001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0BC</td><td>S11</td><td>01011</td><td>12</td><td>NoKey(12)</td><td>S11</td><td>01011</td><td>B8</td><td>10111000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0BD</td><td>S11</td><td>01011</td><td>13</td><td>NoKey(13)</td><td>S11</td><td>01011</td><td>B8</td><td>10111000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0BE</td><td>S11</td><td>01011</td><td>14</td><td>NoKey(14)</td><td>S11</td><td>01011</td><td>B8</td><td>10111000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0BF</td><td>S11</td><td>01011</td><td>15</td><td>NoKey(15)</td><td>S11</td><td>01011</td><td>B8</td><td>10111000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 OK (0-3)</td></tr>
+<tr><td>0x0C0</td><td>S12</td><td>01100</td><td>0</td><td>Digit 0</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C1</td><td>S12</td><td>01100</td><td>1</td><td>Digit 1</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C2</td><td>S12</td><td>01100</td><td>2</td><td>Digit 2</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C3</td><td>S12</td><td>01100</td><td>3</td><td>Digit 3</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C4</td><td>S12</td><td>01100</td><td>4</td><td>Digit 4</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C5</td><td>S12</td><td>01100</td><td>5</td><td>Digit 5</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C6</td><td>S12</td><td>01100</td><td>6</td><td>Digit 6</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C7</td><td>S12</td><td>01100</td><td>7</td><td>Digit 7</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C8</td><td>S12</td><td>01100</td><td>8</td><td>Digit 8</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0C9</td><td>S12</td><td>01100</td><td>9</td><td>Digit 9</td><td>S14</td><td>01110</td><td>E8</td><td>11101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0CA</td><td>S12</td><td>01100</td><td>10</td><td>BACKSPACE</td><td>S10</td><td>01010</td><td>A8</td><td>10101000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0CB</td><td>S12</td><td>01100</td><td>11</td><td>ENTER</td><td>S24</td><td>11000</td><td>8A</td><td>10001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0CC</td><td>S12</td><td>01100</td><td>12</td><td>NoKey(12)</td><td>S12</td><td>01100</td><td>C8</td><td>11001000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0CD</td><td>S12</td><td>01100</td><td>13</td><td>NoKey(13)</td><td>S12</td><td>01100</td><td>C8</td><td>11001000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0CE</td><td>S12</td><td>01100</td><td>14</td><td>NoKey(14)</td><td>S12</td><td>01100</td><td>C8</td><td>11001000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0CF</td><td>S12</td><td>01100</td><td>15</td><td>NoKey(15)</td><td>S12</td><td>01100</td><td>C8</td><td>11001000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2 WRONG</td></tr>
+<tr><td>0x0D0</td><td>S13</td><td>01101</td><td>0</td><td>Digit 0</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D1</td><td>S13</td><td>01101</td><td>1</td><td>Digit 1</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D2</td><td>S13</td><td>01101</td><td>2</td><td>Digit 2</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D3</td><td>S13</td><td>01101</td><td>3</td><td>Digit 3</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D4</td><td>S13</td><td>01101</td><td>4</td><td>Digit 4</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D5</td><td>S13</td><td>01101</td><td>5</td><td>Digit 5</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D6</td><td>S13</td><td>01101</td><td>6</td><td>Digit 6</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D7</td><td>S13</td><td>01101</td><td>7</td><td>Digit 7</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D8</td><td>S13</td><td>01101</td><td>8</td><td>Digit 8</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0D9</td><td>S13</td><td>01101</td><td>9</td><td>Digit 9</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0DA</td><td>S13</td><td>01101</td><td>10</td><td>BACKSPACE</td><td>S11</td><td>01011</td><td>BC</td><td>10111100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0DB</td><td>S13</td><td>01101</td><td>11</td><td>ENTER</td><td>S2</td><td>00010</td><td>2C</td><td>00101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0DC</td><td>S13</td><td>01101</td><td>12</td><td>NoKey(12)</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0DD</td><td>S13</td><td>01101</td><td>13</td><td>NoKey(13)</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0DE</td><td>S13</td><td>01101</td><td>14</td><td>NoKey(14)</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0DF</td><td>S13</td><td>01101</td><td>15</td><td>NoKey(15)</td><td>S13</td><td>01101</td><td>DC</td><td>11011100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 OK (0-3-4, wait ENTER)</td></tr>
+<tr><td>0x0E0</td><td>S14</td><td>01110</td><td>0</td><td>Digit 0</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E1</td><td>S14</td><td>01110</td><td>1</td><td>Digit 1</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E2</td><td>S14</td><td>01110</td><td>2</td><td>Digit 2</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E3</td><td>S14</td><td>01110</td><td>3</td><td>Digit 3</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E4</td><td>S14</td><td>01110</td><td>4</td><td>Digit 4</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E5</td><td>S14</td><td>01110</td><td>5</td><td>Digit 5</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E6</td><td>S14</td><td>01110</td><td>6</td><td>Digit 6</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E7</td><td>S14</td><td>01110</td><td>7</td><td>Digit 7</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E8</td><td>S14</td><td>01110</td><td>8</td><td>Digit 8</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0E9</td><td>S14</td><td>01110</td><td>9</td><td>Digit 9</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0EA</td><td>S14</td><td>01110</td><td>10</td><td>BACKSPACE</td><td>S12</td><td>01100</td><td>CC</td><td>11001100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0EB</td><td>S14</td><td>01110</td><td>11</td><td>ENTER</td><td>S24</td><td>11000</td><td>8E</td><td>10001110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0EC</td><td>S14</td><td>01110</td><td>12</td><td>NoKey(12)</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0ED</td><td>S14</td><td>01110</td><td>13</td><td>NoKey(13)</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0EE</td><td>S14</td><td>01110</td><td>14</td><td>NoKey(14)</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0EF</td><td>S14</td><td>01110</td><td>15</td><td>NoKey(15)</td><td>S14</td><td>01110</td><td>EC</td><td>11101100</td><td>11</td><td>111</td><td>0</td><td>1</td><td>0</td><td>T2 Digits 1-2-3 WRONG (wait ENTER)</td></tr>
+<tr><td>0x0F0</td><td>S15</td><td>01111</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F1</td><td>S15</td><td>01111</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F2</td><td>S15</td><td>01111</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F3</td><td>S15</td><td>01111</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F4</td><td>S15</td><td>01111</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F5</td><td>S15</td><td>01111</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F6</td><td>S15</td><td>01111</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F7</td><td>S15</td><td>01111</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F8</td><td>S15</td><td>01111</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0F9</td><td>S15</td><td>01111</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0FA</td><td>S15</td><td>01111</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0FB</td><td>S15</td><td>01111</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0FC</td><td>S15</td><td>01111</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0FD</td><td>S15</td><td>01111</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0FE</td><td>S15</td><td>01111</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr><td>0x0FF</td><td>S15</td><td>01111</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>0</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x100</td><td>S16</td><td>10000</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x101</td><td>S16</td><td>10000</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x102</td><td>S16</td><td>10000</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x103</td><td>S16</td><td>10000</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x104</td><td>S16</td><td>10000</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x105</td><td>S16</td><td>10000</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x106</td><td>S16</td><td>10000</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x107</td><td>S16</td><td>10000</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x108</td><td>S16</td><td>10000</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x109</td><td>S16</td><td>10000</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x10A</td><td>S16</td><td>10000</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x10B</td><td>S16</td><td>10000</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x10C</td><td>S16</td><td>10000</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x10D</td><td>S16</td><td>10000</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x10E</td><td>S16</td><td>10000</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x10F</td><td>S16</td><td>10000</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x110</td><td>S17</td><td>10001</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x111</td><td>S17</td><td>10001</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x112</td><td>S17</td><td>10001</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x113</td><td>S17</td><td>10001</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x114</td><td>S17</td><td>10001</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x115</td><td>S17</td><td>10001</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x116</td><td>S17</td><td>10001</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x117</td><td>S17</td><td>10001</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x118</td><td>S17</td><td>10001</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x119</td><td>S17</td><td>10001</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x11A</td><td>S17</td><td>10001</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x11B</td><td>S17</td><td>10001</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x11C</td><td>S17</td><td>10001</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x11D</td><td>S17</td><td>10001</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x11E</td><td>S17</td><td>10001</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x11F</td><td>S17</td><td>10001</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x120</td><td>S18</td><td>10010</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x121</td><td>S18</td><td>10010</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x122</td><td>S18</td><td>10010</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x123</td><td>S18</td><td>10010</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x124</td><td>S18</td><td>10010</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x125</td><td>S18</td><td>10010</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x126</td><td>S18</td><td>10010</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x127</td><td>S18</td><td>10010</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x128</td><td>S18</td><td>10010</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x129</td><td>S18</td><td>10010</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x12A</td><td>S18</td><td>10010</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x12B</td><td>S18</td><td>10010</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x12C</td><td>S18</td><td>10010</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x12D</td><td>S18</td><td>10010</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x12E</td><td>S18</td><td>10010</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x12F</td><td>S18</td><td>10010</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x130</td><td>S19</td><td>10011</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x131</td><td>S19</td><td>10011</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x132</td><td>S19</td><td>10011</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x133</td><td>S19</td><td>10011</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x134</td><td>S19</td><td>10011</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x135</td><td>S19</td><td>10011</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x136</td><td>S19</td><td>10011</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x137</td><td>S19</td><td>10011</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x138</td><td>S19</td><td>10011</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x139</td><td>S19</td><td>10011</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x13A</td><td>S19</td><td>10011</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x13B</td><td>S19</td><td>10011</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x13C</td><td>S19</td><td>10011</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x13D</td><td>S19</td><td>10011</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x13E</td><td>S19</td><td>10011</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x13F</td><td>S19</td><td>10011</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x140</td><td>S20</td><td>10100</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x141</td><td>S20</td><td>10100</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x142</td><td>S20</td><td>10100</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x143</td><td>S20</td><td>10100</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x144</td><td>S20</td><td>10100</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x145</td><td>S20</td><td>10100</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x146</td><td>S20</td><td>10100</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x147</td><td>S20</td><td>10100</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x148</td><td>S20</td><td>10100</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x149</td><td>S20</td><td>10100</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x14A</td><td>S20</td><td>10100</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x14B</td><td>S20</td><td>10100</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x14C</td><td>S20</td><td>10100</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x14D</td><td>S20</td><td>10100</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x14E</td><td>S20</td><td>10100</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x14F</td><td>S20</td><td>10100</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x150</td><td>S21</td><td>10101</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x151</td><td>S21</td><td>10101</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x152</td><td>S21</td><td>10101</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x153</td><td>S21</td><td>10101</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x154</td><td>S21</td><td>10101</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x155</td><td>S21</td><td>10101</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x156</td><td>S21</td><td>10101</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x157</td><td>S21</td><td>10101</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x158</td><td>S21</td><td>10101</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x159</td><td>S21</td><td>10101</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x15A</td><td>S21</td><td>10101</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x15B</td><td>S21</td><td>10101</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x15C</td><td>S21</td><td>10101</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x15D</td><td>S21</td><td>10101</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x15E</td><td>S21</td><td>10101</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x15F</td><td>S21</td><td>10101</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x160</td><td>S22</td><td>10110</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x161</td><td>S22</td><td>10110</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x162</td><td>S22</td><td>10110</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x163</td><td>S22</td><td>10110</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x164</td><td>S22</td><td>10110</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x165</td><td>S22</td><td>10110</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x166</td><td>S22</td><td>10110</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x167</td><td>S22</td><td>10110</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x168</td><td>S22</td><td>10110</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x169</td><td>S22</td><td>10110</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x16A</td><td>S22</td><td>10110</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x16B</td><td>S22</td><td>10110</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x16C</td><td>S22</td><td>10110</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x16D</td><td>S22</td><td>10110</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x16E</td><td>S22</td><td>10110</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x16F</td><td>S22</td><td>10110</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x170</td><td>S23</td><td>10111</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x171</td><td>S23</td><td>10111</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x172</td><td>S23</td><td>10111</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x173</td><td>S23</td><td>10111</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x174</td><td>S23</td><td>10111</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x175</td><td>S23</td><td>10111</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x176</td><td>S23</td><td>10111</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x177</td><td>S23</td><td>10111</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x178</td><td>S23</td><td>10111</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x179</td><td>S23</td><td>10111</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x17A</td><td>S23</td><td>10111</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x17B</td><td>S23</td><td>10111</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x17C</td><td>S23</td><td>10111</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x17D</td><td>S23</td><td>10111</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x17E</td><td>S23</td><td>10111</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x17F</td><td>S23</td><td>10111</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>0</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x180</td><td>S24</td><td>11000</td><td>0</td><td>Digit 0</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x181</td><td>S24</td><td>11000</td><td>1</td><td>Digit 1</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x182</td><td>S24</td><td>11000</td><td>2</td><td>Digit 2</td><td>S25</td><td>11001</td><td>92</td><td>10010010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x183</td><td>S24</td><td>11000</td><td>3</td><td>Digit 3</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x184</td><td>S24</td><td>11000</td><td>4</td><td>Digit 4</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x185</td><td>S24</td><td>11000</td><td>5</td><td>Digit 5</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x186</td><td>S24</td><td>11000</td><td>6</td><td>Digit 6</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x187</td><td>S24</td><td>11000</td><td>7</td><td>Digit 7</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x188</td><td>S24</td><td>11000</td><td>8</td><td>Digit 8</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x189</td><td>S24</td><td>11000</td><td>9</td><td>Digit 9</td><td>S26</td><td>11010</td><td>A2</td><td>10100010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x18A</td><td>S24</td><td>11000</td><td>10</td><td>BACKSPACE</td><td>S24</td><td>11000</td><td>82</td><td>10000010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x18B</td><td>S24</td><td>11000</td><td>11</td><td>ENTER</td><td>S24</td><td>11000</td><td>82</td><td>10000010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x18C</td><td>S24</td><td>11000</td><td>12</td><td>NoKey(12)</td><td>S24</td><td>11000</td><td>82</td><td>10000010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x18D</td><td>S24</td><td>11000</td><td>13</td><td>NoKey(13)</td><td>S24</td><td>11000</td><td>82</td><td>10000010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x18E</td><td>S24</td><td>11000</td><td>14</td><td>NoKey(14)</td><td>S24</td><td>11000</td><td>82</td><td>10000010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x18F</td><td>S24</td><td>11000</td><td>15</td><td>NoKey(15)</td><td>S24</td><td>11000</td><td>82</td><td>10000010</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Master Start (BUZ ON)</td></tr>
+<tr class="row-buz"><td>0x190</td><td>S25</td><td>11001</td><td>0</td><td>Digit 0</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x191</td><td>S25</td><td>11001</td><td>1</td><td>Digit 1</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x192</td><td>S25</td><td>11001</td><td>2</td><td>Digit 2</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x193</td><td>S25</td><td>11001</td><td>3</td><td>Digit 3</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x194</td><td>S25</td><td>11001</td><td>4</td><td>Digit 4</td><td>S27</td><td>11011</td><td>B6</td><td>10110110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x195</td><td>S25</td><td>11001</td><td>5</td><td>Digit 5</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x196</td><td>S25</td><td>11001</td><td>6</td><td>Digit 6</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x197</td><td>S25</td><td>11001</td><td>7</td><td>Digit 7</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x198</td><td>S25</td><td>11001</td><td>8</td><td>Digit 8</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x199</td><td>S25</td><td>11001</td><td>9</td><td>Digit 9</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x19A</td><td>S25</td><td>11001</td><td>10</td><td>BACKSPACE</td><td>S24</td><td>11000</td><td>86</td><td>10000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x19B</td><td>S25</td><td>11001</td><td>11</td><td>ENTER</td><td>S29</td><td>11101</td><td>D6</td><td>11010110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x19C</td><td>S25</td><td>11001</td><td>12</td><td>NoKey(12)</td><td>S25</td><td>11001</td><td>96</td><td>10010110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x19D</td><td>S25</td><td>11001</td><td>13</td><td>NoKey(13)</td><td>S25</td><td>11001</td><td>96</td><td>10010110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x19E</td><td>S25</td><td>11001</td><td>14</td><td>NoKey(14)</td><td>S25</td><td>11001</td><td>96</td><td>10010110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x19F</td><td>S25</td><td>11001</td><td>15</td><td>NoKey(15)</td><td>S25</td><td>11001</td><td>96</td><td>10010110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 OK (2)</td></tr>
+<tr class="row-buz"><td>0x1A0</td><td>S26</td><td>11010</td><td>0</td><td>Digit 0</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A1</td><td>S26</td><td>11010</td><td>1</td><td>Digit 1</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A2</td><td>S26</td><td>11010</td><td>2</td><td>Digit 2</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A3</td><td>S26</td><td>11010</td><td>3</td><td>Digit 3</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A4</td><td>S26</td><td>11010</td><td>4</td><td>Digit 4</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A5</td><td>S26</td><td>11010</td><td>5</td><td>Digit 5</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A6</td><td>S26</td><td>11010</td><td>6</td><td>Digit 6</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A7</td><td>S26</td><td>11010</td><td>7</td><td>Digit 7</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A8</td><td>S26</td><td>11010</td><td>8</td><td>Digit 8</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1A9</td><td>S26</td><td>11010</td><td>9</td><td>Digit 9</td><td>S28</td><td>11100</td><td>C6</td><td>11000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1AA</td><td>S26</td><td>11010</td><td>10</td><td>BACKSPACE</td><td>S24</td><td>11000</td><td>86</td><td>10000110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1AB</td><td>S26</td><td>11010</td><td>11</td><td>ENTER</td><td>S29</td><td>11101</td><td>D6</td><td>11010110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1AC</td><td>S26</td><td>11010</td><td>12</td><td>NoKey(12)</td><td>S26</td><td>11010</td><td>A6</td><td>10100110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1AD</td><td>S26</td><td>11010</td><td>13</td><td>NoKey(13)</td><td>S26</td><td>11010</td><td>A6</td><td>10100110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1AE</td><td>S26</td><td>11010</td><td>14</td><td>NoKey(14)</td><td>S26</td><td>11010</td><td>A6</td><td>10100110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1AF</td><td>S26</td><td>11010</td><td>15</td><td>NoKey(15)</td><td>S26</td><td>11010</td><td>A6</td><td>10100110</td><td>01</td><td>100</td><td>0</td><td>1</td><td>1</td><td>Master Digit 1 WRONG</td></tr>
+<tr class="row-buz"><td>0x1B0</td><td>S27</td><td>11011</td><td>0</td><td>Digit 0</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B1</td><td>S27</td><td>11011</td><td>1</td><td>Digit 1</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B2</td><td>S27</td><td>11011</td><td>2</td><td>Digit 2</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B3</td><td>S27</td><td>11011</td><td>3</td><td>Digit 3</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B4</td><td>S27</td><td>11011</td><td>4</td><td>Digit 4</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B5</td><td>S27</td><td>11011</td><td>5</td><td>Digit 5</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B6</td><td>S27</td><td>11011</td><td>6</td><td>Digit 6</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B7</td><td>S27</td><td>11011</td><td>7</td><td>Digit 7</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B8</td><td>S27</td><td>11011</td><td>8</td><td>Digit 8</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1B9</td><td>S27</td><td>11011</td><td>9</td><td>Digit 9</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1BA</td><td>S27</td><td>11011</td><td>10</td><td>BACKSPACE</td><td>S25</td><td>11001</td><td>9A</td><td>10011010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1BB</td><td>S27</td><td>11011</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>08</td><td>00001000</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1BC</td><td>S27</td><td>11011</td><td>12</td><td>NoKey(12)</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1BD</td><td>S27</td><td>11011</td><td>13</td><td>NoKey(13)</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1BE</td><td>S27</td><td>11011</td><td>14</td><td>NoKey(14)</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1BF</td><td>S27</td><td>11011</td><td>15</td><td>NoKey(15)</td><td>S27</td><td>11011</td><td>BA</td><td>10111010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 OK (2-4, wait ENTER -&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1C0</td><td>S28</td><td>11100</td><td>0</td><td>Digit 0</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C1</td><td>S28</td><td>11100</td><td>1</td><td>Digit 1</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C2</td><td>S28</td><td>11100</td><td>2</td><td>Digit 2</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C3</td><td>S28</td><td>11100</td><td>3</td><td>Digit 3</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C4</td><td>S28</td><td>11100</td><td>4</td><td>Digit 4</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C5</td><td>S28</td><td>11100</td><td>5</td><td>Digit 5</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C6</td><td>S28</td><td>11100</td><td>6</td><td>Digit 6</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C7</td><td>S28</td><td>11100</td><td>7</td><td>Digit 7</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C8</td><td>S28</td><td>11100</td><td>8</td><td>Digit 8</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1C9</td><td>S28</td><td>11100</td><td>9</td><td>Digit 9</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1CA</td><td>S28</td><td>11100</td><td>10</td><td>BACKSPACE</td><td>S26</td><td>11010</td><td>AA</td><td>10101010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1CB</td><td>S28</td><td>11100</td><td>11</td><td>ENTER</td><td>S29</td><td>11101</td><td>DA</td><td>11011010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1CC</td><td>S28</td><td>11100</td><td>12</td><td>NoKey(12)</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1CD</td><td>S28</td><td>11100</td><td>13</td><td>NoKey(13)</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1CE</td><td>S28</td><td>11100</td><td>14</td><td>NoKey(14)</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1CF</td><td>S28</td><td>11100</td><td>15</td><td>NoKey(15)</td><td>S28</td><td>11100</td><td>CA</td><td>11001010</td><td>10</td><td>110</td><td>0</td><td>1</td><td>1</td><td>Master Digits 1-2 WRONG (wait ENTER)</td></tr>
+<tr class="row-buz"><td>0x1D0</td><td>S29</td><td>11101</td><td>0</td><td>Digit 0</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D1</td><td>S29</td><td>11101</td><td>1</td><td>Digit 1</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D2</td><td>S29</td><td>11101</td><td>2</td><td>Digit 2</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D3</td><td>S29</td><td>11101</td><td>3</td><td>Digit 3</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D4</td><td>S29</td><td>11101</td><td>4</td><td>Digit 4</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D5</td><td>S29</td><td>11101</td><td>5</td><td>Digit 5</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D6</td><td>S29</td><td>11101</td><td>6</td><td>Digit 6</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D7</td><td>S29</td><td>11101</td><td>7</td><td>Digit 7</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D8</td><td>S29</td><td>11101</td><td>8</td><td>Digit 8</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1D9</td><td>S29</td><td>11101</td><td>9</td><td>Digit 9</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1DA</td><td>S29</td><td>11101</td><td>10</td><td>BACKSPACE</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1DB</td><td>S29</td><td>11101</td><td>11</td><td>ENTER</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1DC</td><td>S29</td><td>11101</td><td>12</td><td>NoKey(12)</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1DD</td><td>S29</td><td>11101</td><td>13</td><td>NoKey(13)</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1DE</td><td>S29</td><td>11101</td><td>14</td><td>NoKey(14)</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1DF</td><td>S29</td><td>11101</td><td>15</td><td>NoKey(15)</td><td>S29</td><td>11101</td><td>DE</td><td>11011110</td><td>11</td><td>111</td><td>0</td><td>1</td><td>1</td><td>LOCKED OUT (Permanent)</td></tr>
+<tr class="row-buz"><td>0x1E0</td><td>S30</td><td>11110</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E1</td><td>S30</td><td>11110</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E2</td><td>S30</td><td>11110</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E3</td><td>S30</td><td>11110</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E4</td><td>S30</td><td>11110</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E5</td><td>S30</td><td>11110</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E6</td><td>S30</td><td>11110</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E7</td><td>S30</td><td>11110</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E8</td><td>S30</td><td>11110</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1E9</td><td>S30</td><td>11110</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1EA</td><td>S30</td><td>11110</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1EB</td><td>S30</td><td>11110</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1EC</td><td>S30</td><td>11110</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1ED</td><td>S30</td><td>11110</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1EE</td><td>S30</td><td>11110</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1EF</td><td>S30</td><td>11110</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F0</td><td>S31</td><td>11111</td><td>0</td><td>Digit 0</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F1</td><td>S31</td><td>11111</td><td>1</td><td>Digit 1</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F2</td><td>S31</td><td>11111</td><td>2</td><td>Digit 2</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F3</td><td>S31</td><td>11111</td><td>3</td><td>Digit 3</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F4</td><td>S31</td><td>11111</td><td>4</td><td>Digit 4</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F5</td><td>S31</td><td>11111</td><td>5</td><td>Digit 5</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F6</td><td>S31</td><td>11111</td><td>6</td><td>Digit 6</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F7</td><td>S31</td><td>11111</td><td>7</td><td>Digit 7</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F8</td><td>S31</td><td>11111</td><td>8</td><td>Digit 8</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1F9</td><td>S31</td><td>11111</td><td>9</td><td>Digit 9</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1FA</td><td>S31</td><td>11111</td><td>10</td><td>BACKSPACE</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1FB</td><td>S31</td><td>11111</td><td>11</td><td>ENTER</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1FC</td><td>S31</td><td>11111</td><td>12</td><td>NoKey(12)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1FD</td><td>S31</td><td>11111</td><td>13</td><td>NoKey(13)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1FE</td><td>S31</td><td>11111</td><td>14</td><td>NoKey(14)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+<tr class="row-buz"><td>0x1FF</td><td>S31</td><td>11111</td><td>15</td><td>NoKey(15)</td><td>S0</td><td>00000</td><td>00</td><td>00000000</td><td>00</td><td>000</td><td>0</td><td>1</td><td>1</td><td>Unused (-&gt; S0)</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const rows = document.querySelectorAll('#stateTable tbody tr');
+        const rowCount = document.getElementById('rowCount');
+
+        searchInput.addEventListener('input', function () {
+            const q = this.value.toLowerCase().trim();
+            let visible = 0;
+            rows.forEach(tr => {
+                const match = tr.textContent.toLowerCase().includes(q);
+                tr.style.display = match ? '' : 'none';
+                if (match) visible++;
+            });
+            rowCount.textContent = `Showing ${visible} / ${rows.length} ROM Entries`;
+        });
+    </script>
+</body>
+</html>
